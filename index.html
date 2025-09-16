@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Camera Setting Finder</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    label { display: block; margin-top: 10px; }
+    input, select { margin-top: 5px; padding: 5px; width: 200px; }
+    button { margin-top: 15px; padding: 10px 15px; }
+    .result { margin-top: 20px; padding: 15px; background: #f2f2f2; border-radius: 5px; }
+  </style>
+</head>
+<body>
+  <h1>📸 Camera Setting Finder</h1>
+
+  <label for="preset">Preset:</label>
+  <select id="preset">
+    <option value="">-- None --</option>
+    <option value="landscape">Landscape</option>
+    <option value="portrait">Portrait</option>
+    <option value="night_stars">Night Stars</option>
+    <option value="milkyway">Milky Way</option>
+  </select>
+
+  <label for="iso">ISO:</label>
+  <input type="number" id="iso" placeholder="e.g. 100">
+
+  <label for="aperture">Aperture (f/):</label>
+  <input type="number" step="0.1" id="aperture" placeholder="e.g. 2.8">
+
+  <label for="shutter">Shutter (seconds):</label>
+  <input type="number" step="0.1" id="shutter" placeholder="leave blank to calculate">
+
+  <label for="focal">Focal Length (mm):</label>
+  <input type="number" id="focal" placeholder="e.g. 24">
+
+  <button onclick="calculate()">Find Settings</button>
+
+  <div class="result" id="result"></div>
+
+  <script>
+    const PRESETS = {
+      landscape: { iso: 100, aperture: 8, shutter: null, notes: "Use tripod if shutter is slow." },
+      portrait: { iso: 100, aperture: 2.8, shutter: null, notes: "Adjust shutter to freeze motion." },
+      night_stars: { iso: 3200, aperture: 2.8, shutter: null, notes: "Use 500 rule for shutter." },
+      milkyway: { iso: 3200, aperture: 2.8, shutter: null, notes: "Use 500 rule for shutter." }
+    };
+
+    function calcShutter500Rule(focal) {
+      return (500 / focal).toFixed(1);
+    }
+
+    function calculate() {
+      const preset = document.getElementById("preset").value;
+      let iso = parseInt(document.getElementById("iso").value) || null;
+      let aperture = parseFloat(document.getElementById("aperture").value) || null;
+      let shutter = parseFloat(document.getElementById("shutter").value) || null;
+      let focal = parseInt(document.getElementById("focal").value) || null;
+
+      let settings = { iso, aperture, shutter, notes: "" };
+
+      if (preset && PRESETS[preset]) {
+        let p = PRESETS[preset];
+        settings.iso = settings.iso || p.iso;
+        settings.aperture = settings.aperture || p.aperture;
+        settings.shutter = settings.shutter || p.shutter;
+        settings.notes = p.notes;
+      }
+
+      // Calculate shutter if missing
+      if (!settings.shutter) {
+        if ((preset === "night_stars" || preset === "milkyway") && focal) {
+          settings.shutter = calcShutter500Rule(focal);
+          settings.notes += ` Shutter set by 500 rule for ${focal}mm.`;
+        } else if (settings.iso && settings.aperture) {
+          // Rough exposure approximation
+          settings.shutter = ((100 / settings.iso) * (settings.aperture / 2.8)).toFixed(2);
+          settings.notes += " Shutter estimated from ISO & aperture.";
+        } else {
+          settings.notes += " Not enough data to calculate shutter.";
+        }
+      }
+
+      document.getElementById("result").innerHTML = `
+        <b>Recommended Settings:</b><br>
+        ISO: ${settings.iso || "?"}<br>
+        Aperture: f/${settings.aperture || "?"}<br>
+        Shutter: ${settings.shutter || "?"} sec<br>
+        <i>${settings.notes}</i>
+      `;
+    }
+  </script>
+</body>
+</html>
